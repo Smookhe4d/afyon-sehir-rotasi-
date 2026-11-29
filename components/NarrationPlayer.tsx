@@ -20,6 +20,7 @@ export default function NarrationPlayer({ title, src, dur, lines, label }: Props
   const cur = lines.findIndex((l, i) => time >= l.a && (i === lines.length - 1 || time < lines[i + 1].a));
   const line = cur >= 0 ? lines[cur] : lines[0];
   const listRef = useRef<HTMLOListElement>(null);
+  const retried = useRef(false);
   // G-026: grup turunda anlatımı turist rehberi yönetir. Üyede kontroller gizlenir, rehberin komutları uygulanır.
   const [role, setRole] = useState<"" | "lider" | "uye">("");
   const [blocked, setBlocked] = useState(false);
@@ -78,6 +79,13 @@ export default function NarrationPlayer({ title, src, dur, lines, label }: Props
   return (
     <div className="mt-4">
       <audio ref={audio} src={src} preload="metadata"
+        onError={(e) => {
+          // G-028: bağlantı kopması gibi bir okuma hatasında ses kaldığı yerden bir kez yeniden yüklenir
+          const a = e.currentTarget; const t = a.currentTime; const was = playing;
+          if (retried.current) return; retried.current = true;
+          a.load(); a.currentTime = t; if (was) void a.play().catch(() => {});
+          setTimeout(() => { retried.current = false; }, 10000);
+        }}
         onPlay={(e) => { setPlaying(true); dispatchEvent(new CustomEvent("narration-play", { detail: e.currentTarget })); tell("play"); log("ses_basla"); }} onPause={() => { setPlaying(false); tell("pause"); }}
         onSeeked={() => { if (role === "lider" && audio.current && !audio.current.paused) tell("play"); }} onEnded={() => { setPlaying(false); log("ses_bitir"); }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} />

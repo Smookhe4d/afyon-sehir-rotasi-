@@ -478,3 +478,8 @@ Uygulayıcının kullanım limiti dolduğu için proje sahibi işin yönetici ta
 - **Sosyal:** Hesabı olmayan ziyaretçi adını yazıp misafir olarak katılıyor ve o adla paylaşım, yorum, beğeni yapıyor. Paylaşımlar hemen yayına çıkıyor. Küfür içeren yazı gönderilmeden durduruluyor. Kullanıcılar uygunsuz paylaşımı bildirebiliyor, yönetici sosyal sayfada ya da yönetim panelinde kaldırabiliyor. Fotoğraflar yüklenmeden önce telefonda küçültülüyor.
 - **Veritabanı:** `supabase/migrations/004_tur_kayit_sosyal.sql` canlı Supabase projesinde çalıştırılmalı.
 - **Sınır:** Çıplaklık otomatik algılanmıyor, bildirim ve yönetici kontrolüyle kaldırılıyor.
+
+## G-028: Sesli anlatımda ileri sarma hatası
+- **Durum:** İncelemede.
+- **Neden:** Tur öncesi son kontrolde, anlatım ilk kez açıldığında ileri sarılınca ya da grup üyesi turist rehberinin anlatımına ortasından katılınca sesin hata verip durduğu görüldü. Arka planda önbelleğe alınan dosya ile ağdan gelen parçalar karışıyordu.
+- **Yapılanlar:** İnternet varken ses hep ağdan çalınıyor, önbellekteki dosya yalnızca bağlantı yokken kullanılıyor. Bir okuma hatasında oynatıcı sesi kaldığı yerden bir kez yeniden yüklüyor.

@@ -1,4 +1,4 @@
-// Çevrimdışı destek. G-027: sürüm v6.
+// Çevrimdışı destek. G-027: sürüm v6. G-028: ses önce ağdan.
 // Adı değişmeyen görseller (logo, ikon, fotoğraf) önbellekten hemen gösterilir ama arkada yenilenir, eski logo kalıcı olarak takılı kalmaz.
 // Yalnızca adı içeriğine göre değişen /_next/static dosyaları kalıcı önbellekten okunur. Sayfalar önce ağdan gelir.
 // G-027: Tur açılınca rotanın fotoğrafları ve sesli anlatımları kullanıcıya bir şey göstermeden arka planda indirilir.
@@ -59,12 +59,13 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (/\.mp3$/.test(u.pathname)) {
-    e.respondWith(caches.open(V).then((c) => c.match(u.pathname).then((hit) => {
-      if (hit) return r.headers.get("range") ? rangeFrom(hit, r.headers.get("range")) : hit;
-      // Önbellekte yoksa ağdan çalınır, tam dosya arkada saklanır
-      e.waitUntil(store(u.pathname).catch(() => {}));
-      return fetch(r);
-    })));
+    // G-028: İnternet varken ses hep ağdan çalınır. Ağ ve önbellek parçaları karışınca tarayıcı ileri sarmada hata verdiği için
+    // önbellekteki dosya yalnızca bağlantı yokken kullanılır. Tam dosya arkada saklanmaya devam eder.
+    e.respondWith(fetch(r).then((res) => { e.waitUntil(store(u.pathname).catch(() => {})); return res; })
+      .catch(() => caches.open(V).then((c) => c.match(u.pathname)).then((hit) => {
+        if (!hit) return Response.error();
+        return r.headers.get("range") ? rangeFrom(hit, r.headers.get("range")) : hit;
+      })));
     return;
   }
   if (/\.(woff2?|svg|jpg|jpeg|png|webp|geojson)$/.test(u.pathname)) {
