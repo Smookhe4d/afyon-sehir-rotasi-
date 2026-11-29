@@ -20,7 +20,8 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
   const myId = useRef("");
   const latest = useRef({ pos, cur, name, leader });
   const onStopRef = useRef(onStop);
-  const synced = useRef(false);
+  // G-031: turist rehberinin bilinen son durağı. Değişince üye de o durağa geçer.
+  const leaderCur = useRef<number | null>(null);
   const known = useRef(new Map<string, Member>());
   latest.current = { pos, cur, name, leader }; onStopRef.current = onStop;
 
@@ -62,7 +63,10 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
         if (la) void c.send({ type: "broadcast", event: "ses", payload: { src: la.src, action: la.action, t: grupSaniye(la) } });
       }
       // Sonradan katılan üye, rehberin bulunduğu durağa geçer
-      if (!latest.current.leader && !synced.current) { const l = list.find((m) => m.leader); if (l) { synced.current = true; onStopRef.current(l.cur); } }
+      if (!latest.current.leader) {
+        const l = list.find((m) => m.leader && m.online);
+        if (l && l.cur !== leaderCur.current) { leaderCur.current = l.cur; onStopRef.current(l.cur); }
+      }
     })
       .on("broadcast", { event: "leave" }, ({ payload }) => {
         known.current.delete(String(payload?.id)); setMembers([...known.current.values()]);
@@ -78,7 +82,7 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
         if (s === "SUBSCRIBED") { setStatus("ok"); track(); }
         else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") setStatus("error");
       });
-    return () => { ch.current = null; synced.current = false; void sb.removeChannel(c); setStatus("off"); };
+    return () => { ch.current = null; leaderCur.current = null; void sb.removeChannel(c); setStatus("off"); };
   }, [code, name, track, t]);
 
   // Konum/durak değişince, en fazla 4 sn'de bir paylaş

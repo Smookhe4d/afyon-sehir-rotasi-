@@ -494,3 +494,8 @@ Uygulayıcının kullanım limiti dolduğu için proje sahibi işin yönetici ta
 - **Durum:** İncelemede.
 - **Neden:** Proje sahibi denemesinde turist rehberi sayfadan çıkıp dönünce anlatım baştan başladı, üye çıkıp dönünce anlatım kapandı ve rehberin oynatmasına tepki vermedi. İnternet yokken üyelere ne yapacakları söylenmiyordu.
 - **Yapılanlar:** Anlatımın grupta nerede olduğu telefonda saklanıyor. Turist rehberi 5 saniyede bir bu durumu gruba yeniden gönderiyor. Geri dönen turist rehberi oynatınca grubun kaldığı saniyeden devam ediyor. Geri dönen ya da sesi duran üye bir dokunuşla kaldığı yerden katılıyor, sapma 3 saniyeyi geçerse düzeltiliyor. İnternet yoksa ya da turist rehberinden 15 saniyedir haber gelmiyorsa üyeye uyarı çıkıyor ve oynatıcı kontrolleri açılıyor. Bağlantı gelince yeniden turist rehberiyle eşleşiyor.
+
+## G-031: Üyeler turist rehberinin durağını her zaman izlesin
+- **Durum:** İncelemede.
+- **Neden:** Proje sahibinin denemesinde üye 4. durakta kaldı, turist rehberi 3. duraktaydı. Turist rehberi telefonunu kilitleyince üyede "bağlanılamıyor" uyarısı çıktı.
+- **Yapılanlar:** Turist rehberi ileri ya da geri hangi durağa geçerse üyeler de o durağa geçiyor. Üye kendi başına başka durağa baksa bile turist rehberinin bir sonraki geçişinde onunla aynı durağa dönüyor. Kırmızı uyarı yalnızca üyenin interneti yokken çıkıyor. Turist rehberinden bir dakika haber gelmezse sade bir not çıkıyor ve üye anlatımı kendisi oynatabiliyor.

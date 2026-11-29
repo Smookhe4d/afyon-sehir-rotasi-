@@ -55,7 +55,7 @@ export default function NarrationPlayer({ title, src, dur, lines, label }: Props
     if (!navigator.onLine) setConn(false);
     addEventListener("grup-baglanti", onConn); addEventListener("offline", off);
     heard.current = Date.now();
-    const iv = setInterval(() => setStale(Date.now() - heard.current > 15000 && readGrupSes() !== null), 3000);
+    const iv = setInterval(() => setStale(Date.now() - heard.current > 60000 && readGrupSes() !== null), 5000);
     return () => { removeEventListener("grup-baglanti", onConn); removeEventListener("offline", off); clearInterval(iv); };
   }, [role]);
   const selfControl = role === "uye" && (!conn || stale);
@@ -150,9 +150,11 @@ export default function NarrationPlayer({ title, src, dur, lines, label }: Props
         {role === "lider" && groupState && !playing && (
           <p className="mb-2 rounded-2xl bg-cream px-3 py-2 text-[13px] font-semibold text-navy" role="status">{t("groupContinues")}</p>
         )}
-        {selfControl && (
+        {selfControl && (!conn ? (
           <p className="mb-2 rounded-2xl bg-[#FBE4DC] px-3 py-2 text-[13px] font-semibold text-[#8E2C12]" role="status">{t("offlineSelf")}</p>
-        )}
+        ) : (
+          <p className="mb-2 rounded-2xl bg-cream px-3 py-2 text-[13px] font-semibold text-navy" role="status">{t("guideAway")}</p>
+        ))}
         {role === "uye" && !selfControl && (
           <div className="mb-2 flex items-center gap-2 rounded-2xl bg-cream px-3 py-2 text-[13px] font-semibold text-navy" role="status">
             <span className="min-w-0 flex-1">{blocked || (leaderOn && !playing) ? t("tapToListen") : playing ? t("guidePlaying") : t("guideControls")}</span>

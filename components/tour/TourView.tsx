@@ -100,8 +100,10 @@ export default function TourView({ slug, title, mode, grup, lider, startId, walk
 
   const onGroupStop = useCallback((n: number) => {
     if (n < 0 || n >= total) return;
+    // G-031: turist rehberi ileri ya da geri hangi durağa geçerse üye de oraya geçer
     setLeaderIdx(n);
-    if (followLeader.current) { setIdx(n); setArrived(null); scroller.current?.scrollTo({ top: 0 }); }
+    followLeader.current = true;
+    setIdx((cur) => { if (cur !== n) { setArrived(null); scroller.current?.scrollTo({ top: 0 }); } return n; });
   }, [total]);
 
   const onArrive = useCallback((id: string) => {

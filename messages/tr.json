@@ -848,8 +848,9 @@
     "guideControls": "Anlatımı turist rehberiniz başlatacak.",
     "guidePlaying": "Turist rehberiniz anlatımı oynatıyor.",
     "tapToListen": "Anlatım devam ediyor. Dinlemek için dokunun.",
-    "offlineSelf": "Turist rehberinize şu an bağlanılamıyor. Anlatımı kendiniz oynatabilirsiniz. Bağlantı gelince anlatım turist rehberinizle yeniden eşleşir.",
-    "groupContinues": "Grupta anlatım sürüyor. Oynattığınızda grubun kaldığı yerden devam edersiniz."
+    "offlineSelf": "İnternet bağlantınız yok. Anlatımı kendiniz oynatabilirsiniz. Bağlantı gelince anlatım turist rehberinizle yeniden eşleşir.",
+    "groupContinues": "Grupta anlatım sürüyor. Oynattığınızda grubun kaldığı yerden devam edersiniz.",
+    "guideAway": "Turist rehberinizden bir süredir haber gelmedi. İsterseniz anlatımı kendiniz oynatabilirsiniz."
   },
   "g023": {
     "label": "Uygulama tanıtımı",

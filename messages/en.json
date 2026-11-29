@@ -848,8 +848,9 @@
     "guideControls": "Your tour guide will start the narration.",
     "guidePlaying": "Your tour guide is playing the narration.",
     "tapToListen": "The narration is playing. Tap to listen.",
-    "offlineSelf": "Can't reach your tour guide right now. You can play the narration yourself. It will sync with your guide again once the connection is back.",
-    "groupContinues": "The narration is still playing for the group. Press play to rejoin where they are."
+    "offlineSelf": "You're offline. You can play the narration yourself. It will sync with your tour guide again once you're back online.",
+    "groupContinues": "The narration is still playing for the group. Press play to rejoin where they are.",
+    "guideAway": "No word from your tour guide for a while. You can play the narration yourself if you like."
   },
   "g023": {
     "label": "App tour",
