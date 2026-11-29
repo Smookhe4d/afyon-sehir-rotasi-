@@ -20,20 +20,29 @@ export default function NarrationPlayer({ title, src, dur, lines, label }: Props
   const cur = lines.findIndex((l, i) => time >= l.a && (i === lines.length - 1 || time < lines[i + 1].a));
   const line = cur >= 0 ? lines[cur] : lines[0];
   const listRef = useRef<HTMLOListElement>(null);
+  const retried = useRef(false);
   // G-026: grup turunda anlatımı turist rehberi yönetir. Üyede kontroller gizlenir, rehberin komutları uygulanır.
   const [role, setRole] = useState<"" | "lider" | "uye">("");
   const [blocked, setBlocked] = useState(false);
   const remote = useRef(false);
+  // G-028: turist rehberinin son komutu. Üyenin sesi telefon araması gibi bir nedenle durursa buradan kaldığı yere döner.
+  const [leaderOn, setLeaderOn] = useState<{ t: number; at: number } | null>(null);
+  // G-028: yalnızca turist rehberinin kendi dokunuşları gruba iletilir. Gelen arama, ekranın kilitlenmesi ya da
+  // sayfadan çıkılması gibi telefonun kendi durdurmaları gruptaki anlatımı durdurmaz.
+  const intent = useRef(0);
+  const mark = () => { intent.current = Date.now(); };
+  const byUser = () => Date.now() - intent.current < 2000 && document.visibilityState === "visible";
   useEffect(() => { setRole((document.body.dataset.grupRol as "lider" | "uye" | undefined) ?? ""); }, []);
   useEffect(() => {
     if (role !== "uye") return;
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ src: string; action: "play" | "pause"; t: number }>).detail;
       const a = audio.current; if (!a) return;
-      if (d.src !== src) { if (d.action === "play") a.pause(); return; }
+      if (d.src !== src) { if (d.action === "play") { a.pause(); setLeaderOn(null); } return; }
       remote.current = true;
-      if (Math.abs(a.currentTime - d.t) > 1.5) a.currentTime = d.t;
-      if (d.action === "play") a.play().then(() => setBlocked(false)).catch(() => setBlocked(true)); else a.pause();
+      if (Math.abs(a.currentTime - d.t) > 3) a.currentTime = d.t;
+      if (d.action === "play") { setLeaderOn({ t: d.t, at: Date.now() }); a.play().then(() => setBlocked(false)).catch(() => setBlocked(true)); }
+      else { setLeaderOn(null); a.pause(); }
     };
     addEventListener("grup-ses-al", on);
     return () => removeEventListener("grup-ses-al", on);
@@ -45,8 +54,12 @@ export default function NarrationPlayer({ title, src, dur, lines, label }: Props
     const m = /\/rotalar\/([^/]+)/.exec(location.pathname);
     olay({ kind, route_slug: m?.[1] ?? "-", stop_id: src.split("/").pop()?.replace(/\.mp3$/, ""), role: role || "bireysel", value: Math.round(audio.current?.currentTime ?? 0) });
   };
+  // Turist rehberi: grupta anlatım sürüyorsa ve kendi sesi telefonun kendisi tarafından durdurulduysa,
+  // yeniden oynattığında grubun o anki saniyesine katılır, böylece öğrenciler geri sarılmaz.
+  const groupOn = useRef<{ t: number; at: number } | null>(null);
   const tell = (action: "play" | "pause") => {
     if (role !== "lider") return;
+    groupOn.current = action === "play" ? { t: audio.current?.currentTime ?? 0, at: Date.now() } : null;
     dispatchEvent(new CustomEvent("grup-ses-gonder", { detail: { src, action, t: audio.current?.currentTime ?? 0 } }));
   };
 
@@ -63,29 +76,45 @@ export default function NarrationPlayer({ title, src, dur, lines, label }: Props
     listRef.current?.querySelector<HTMLElement>(`[data-i="${cur}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [cur, open]);
 
+  // Üye: turist rehberi anlatımı sürdürürken kendi sesi durmuşsa kaldığı yerden yeniden katılır
+  const rejoin = () => {
+    const a = audio.current; if (!a) return;
+    if (leaderOn) { const est = leaderOn.t + (Date.now() - leaderOn.at) / 1000; if (est < dur && Math.abs(a.currentTime - est) > 3) a.currentTime = est; }
+    a.play().then(() => setBlocked(false)).catch(() => {});
+  };
   const toggle = async () => {
+    mark();
     const a = audio.current; if (!a) return;
     if (a.paused) {
+      const g = groupOn.current;
+      if (role === "lider" && g) { const est = g.t + (Date.now() - g.at) / 1000; if (est < dur && Math.abs(a.currentTime - est) > 3) a.currentTime = est; }
       try {
         await a.play();
         if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "rotAfyon", album: t("narrators") });
       } catch { /* kullanıcı etkileşimi gerekir */ }
     } else a.pause();
   };
-  const seek = (s: number) => { const a = audio.current; if (!a) return; a.currentTime = Math.max(0, Math.min(dur, s)); setTime(a.currentTime); };
+  const seek = (s: number) => { mark(); const a = audio.current; if (!a) return; a.currentTime = Math.max(0, Math.min(dur, s)); setTime(a.currentTime); };
   const nextRate = () => { const r = rate === 1 ? 1.25 : rate === 1.25 ? 0.9 : 1; setRate(r); if (audio.current) audio.current.playbackRate = r; };
 
   return (
     <div className="mt-4">
       <audio ref={audio} src={src} preload="metadata"
-        onPlay={(e) => { setPlaying(true); dispatchEvent(new CustomEvent("narration-play", { detail: e.currentTarget })); tell("play"); log("ses_basla"); }} onPause={() => { setPlaying(false); tell("pause"); }}
-        onSeeked={() => { if (role === "lider" && audio.current && !audio.current.paused) tell("play"); }} onEnded={() => { setPlaying(false); log("ses_bitir"); }}
+        onError={(e) => {
+          // G-028: bağlantı kopması gibi bir okuma hatasında ses kaldığı yerden bir kez yeniden yüklenir
+          const a = e.currentTarget; const t = a.currentTime; const was = playing;
+          if (retried.current) return; retried.current = true;
+          a.load(); a.currentTime = t; if (was) void a.play().catch(() => {});
+          setTimeout(() => { retried.current = false; }, 10000);
+        }}
+        onPlay={(e) => { setPlaying(true); dispatchEvent(new CustomEvent("narration-play", { detail: e.currentTarget })); if (byUser()) tell("play"); log("ses_basla"); }} onPause={() => { setPlaying(false); if (byUser()) tell("pause"); }}
+        onSeeked={() => { if (role === "lider" && audio.current && !audio.current.paused && byUser()) tell("play"); }} onEnded={() => { setPlaying(false); log("ses_bitir"); }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} />
       <div className="rounded-[26px] bg-white p-3.5 shadow-[0_18px_36px_-20px_rgba(44,18,66,.6)]">
         {role === "uye" && (
           <div className="mb-2 flex items-center gap-2 rounded-2xl bg-cream px-3 py-2 text-[13px] font-semibold text-navy" role="status">
-            <span className="min-w-0 flex-1">{blocked ? t("tapToListen") : playing ? t("guidePlaying") : t("guideControls")}</span>
-            {blocked && <button type="button" onClick={() => { audio.current?.play().then(() => setBlocked(false)).catch(() => {}); }} className="h-10 rounded-full bg-ac2 px-4 text-[13px] font-bold text-navy">{t("play")}</button>}
+            <span className="min-w-0 flex-1">{blocked || (leaderOn && !playing) ? t("tapToListen") : playing ? t("guidePlaying") : t("guideControls")}</span>
+            {(blocked || (leaderOn && !playing)) && <button type="button" onClick={rejoin} className="h-10 rounded-full bg-ac2 px-4 text-[13px] font-bold text-navy">{t("play")}</button>}
           </div>
         )}
         <div className={role === "uye" ? "hidden" : "flex items-center gap-3"}>

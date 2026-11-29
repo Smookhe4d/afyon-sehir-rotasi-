@@ -56,7 +56,12 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
       const list = [...known.current.values()];
       setMembers(list);
       // G-026: sonradan katılan üye, turist rehberinin o anki anlatımını yakalasın
-      if (latest.current.leader && lastAudio.current) void c.send({ type: "broadcast", event: "ses", payload: lastAudio.current });
+      if (latest.current.leader && lastAudio.current) {
+        // G-028: sonradan katılana anlatımın o anki saniyesi gönderilir, gruptakiler geri sarılmaz
+        const la = lastAudio.current;
+        const t = la.action === "play" ? la.t + (Date.now() - la.at) / 1000 : la.t;
+        void c.send({ type: "broadcast", event: "ses", payload: { src: la.src, action: la.action, t } });
+      }
       // Sonradan katılan üye, rehberin bulunduğu durağa geçer
       if (!latest.current.leader && !synced.current) { const l = list.find((m) => m.leader); if (l) { synced.current = true; onStopRef.current(l.cur); } }
     })
