@@ -489,3 +489,8 @@ Uygulayıcının kullanım limiti dolduğu için proje sahibi işin yönetici ta
 - **Durum:** İncelemede.
 - **Neden:** Proje sahibi önemli duraklarda uygulama içi anlatımın uzamasını, diğer duraklarda bilgilendirmeyi kendisinin yapmasını istedi.
 - **Yapılanlar:** Ulu Cami (yaklaşık 5 dk), Sultan Divani Mevlevihanesi (4,75 dk), Gedik Ahmet Paşa Camii (4,3 dk) ve Zafer Müzesi (3,5 dk) anlatımları uzatıldı. Yeni bilgiler UNESCO kaydı, TDV İslâm Ansiklopedisi, Küre Ansiklopedi ve Afyon Müze Müdürlüğü yayınından alındı, metinler proje sahibinin onayından sonra aynı seslerle seslendirildi. Müzelerle ilgili cümleler "müze açıksa" diye kuruldu. Yol tarifleri değişmedi.
+
+## G-030: Grup turunda anlatımın eşitlenmesi
+- **Durum:** İncelemede.
+- **Neden:** Proje sahibi denemesinde turist rehberi sayfadan çıkıp dönünce anlatım baştan başladı, üye çıkıp dönünce anlatım kapandı ve rehberin oynatmasına tepki vermedi. İnternet yokken üyelere ne yapacakları söylenmiyordu.
+- **Yapılanlar:** Anlatımın grupta nerede olduğu telefonda saklanıyor. Turist rehberi 5 saniyede bir bu durumu gruba yeniden gönderiyor. Geri dönen turist rehberi oynatınca grubun kaldığı saniyeden devam ediyor. Geri dönen ya da sesi duran üye bir dokunuşla kaldığı yerden katılıyor, sapma 3 saniyeyi geçerse düzeltiliyor. İnternet yoksa ya da turist rehberinden 15 saniyedir haber gelmiyorsa üyeye uyarı çıkıyor ve oynatıcı kontrolleri açılıyor. Bağlantı gelince yeniden turist rehberiyle eşleşiyor.

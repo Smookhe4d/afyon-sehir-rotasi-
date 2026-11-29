@@ -847,7 +847,9 @@
     "introLabel": "Durağa varmadan dinleyin",
     "guideControls": "Anlatımı turist rehberiniz başlatacak.",
     "guidePlaying": "Turist rehberiniz anlatımı oynatıyor.",
-    "tapToListen": "Anlatım devam ediyor. Dinlemek için dokunun."
+    "tapToListen": "Anlatım devam ediyor. Dinlemek için dokunun.",
+    "offlineSelf": "Turist rehberinize şu an bağlanılamıyor. Anlatımı kendiniz oynatabilirsiniz. Bağlantı gelince anlatım turist rehberinizle yeniden eşleşir.",
+    "groupContinues": "Grupta anlatım sürüyor. Oynattığınızda grubun kaldığı yerden devam edersiniz."
   },
   "g023": {
     "label": "Uygulama tanıtımı",

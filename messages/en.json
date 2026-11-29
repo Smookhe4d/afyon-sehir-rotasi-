@@ -847,7 +847,9 @@
     "introLabel": "Listen before you arrive",
     "guideControls": "Your tour guide will start the narration.",
     "guidePlaying": "Your tour guide is playing the narration.",
-    "tapToListen": "The narration is playing. Tap to listen."
+    "tapToListen": "The narration is playing. Tap to listen.",
+    "offlineSelf": "Can't reach your tour guide right now. You can play the narration yourself. It will sync with your guide again once the connection is back.",
+    "groupContinues": "The narration is still playing for the group. Press play to rejoin where they are."
   },
   "g023": {
     "label": "App tour",

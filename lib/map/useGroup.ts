@@ -1,4 +1,5 @@
 "use client";
+import { readGrupSes, writeGrupSes, grupSaniye } from "@/lib/grupSes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -21,7 +22,6 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
   const onStopRef = useRef(onStop);
   const synced = useRef(false);
   const known = useRef(new Map<string, Member>());
-  const lastAudio = useRef<{ src: string; action: string; t: number; at: number } | null>(null);
   latest.current = { pos, cur, name, leader }; onStopRef.current = onStop;
 
   const track = useCallback(() => {
@@ -56,11 +56,10 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
       const list = [...known.current.values()];
       setMembers(list);
       // G-026: sonradan katılan üye, turist rehberinin o anki anlatımını yakalasın
-      if (latest.current.leader && lastAudio.current) {
-        // G-028: sonradan katılana anlatımın o anki saniyesi gönderilir, gruptakiler geri sarılmaz
-        const la = lastAudio.current;
-        const t = la.action === "play" ? la.t + (Date.now() - la.at) / 1000 : la.t;
-        void c.send({ type: "broadcast", event: "ses", payload: { src: la.src, action: la.action, t } });
+      if (latest.current.leader) {
+        // G-028/G-030: sonradan katılana ya da geri dönene anlatımın o anki saniyesi gönderilir
+        const la = readGrupSes(code);
+        if (la) void c.send({ type: "broadcast", event: "ses", payload: { src: la.src, action: la.action, t: grupSaniye(la) } });
       }
       // Sonradan katılan üye, rehberin bulunduğu durağa geçer
       if (!latest.current.leader && !synced.current) { const l = list.find((m) => m.leader); if (l) { synced.current = true; onStopRef.current(l.cur); } }
@@ -69,11 +68,15 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
         known.current.delete(String(payload?.id)); setMembers([...known.current.values()]);
         try { localStorage.setItem(`afyon-grup-uyeler-${code}`, JSON.stringify([...known.current.values()])); } catch { /* yok say */ }
       })
-      .on("broadcast", { event: "ses" }, ({ payload }) => { if (!latest.current.leader) dispatchEvent(new CustomEvent("grup-ses-al", { detail: payload })); })
+      .on("broadcast", { event: "ses" }, ({ payload }) => {
+        if (latest.current.leader || !payload?.src) return;
+        writeGrupSes({ src: String(payload.src), action: payload.action === "play" ? "play" : "pause", t: Number(payload.t) || 0, at: Date.now() }, code);
+        dispatchEvent(new CustomEvent("grup-ses-al", { detail: payload }));
+      })
       .on("broadcast", { event: "stop" }, ({ payload }) => { if (!latest.current.leader) onStopRef.current(Number(payload?.cur) || 0); })
       .subscribe((s) => {
         if (s === "SUBSCRIBED") { setStatus("ok"); track(); }
-        else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") setStatus("error");
+        else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") setStatus("error");
       });
     return () => { ch.current = null; synced.current = false; void sb.removeChannel(c); setStatus("off"); };
   }, [code, name, track, t]);
@@ -92,12 +95,26 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
     if (!leader || !code) return;
     const on = (e: Event) => {
       const d = (e as CustomEvent<{ src: string; action: string; t: number }>).detail;
-      lastAudio.current = { ...d, at: Date.now() };
       void ch.current?.send({ type: "broadcast", event: "ses", payload: d });
     };
     addEventListener("grup-ses-gonder", on);
-    return () => removeEventListener("grup-ses-gonder", on);
+    // G-030: her 5 saniyede bir anlatımın grupta nerede olduğu yeniden gönderilir.
+    // Bağlantısı kopup gelen, sayfayı yenileyen ya da sesi duran üye kendiliğinden yakalar.
+    const beat = setInterval(() => {
+      const la = readGrupSes(code);
+      if (la) void ch.current?.send({ type: "broadcast", event: "ses", payload: { src: la.src, action: la.action, t: grupSaniye(la), beat: true } });
+    }, 5000);
+    return () => { removeEventListener("grup-ses-gonder", on); clearInterval(beat); };
   }, [leader, code]);
+
+  // G-030: bağlantı durumu oynatıcılara bildirilir. Bağlantı yoksa üye anlatımı kendisi oynatabilir.
+  useEffect(() => {
+    if (!code) return;
+    const send = () => dispatchEvent(new CustomEvent("grup-baglanti", { detail: { ok: status === "ok" && navigator.onLine } }));
+    send();
+    addEventListener("online", send); addEventListener("offline", send);
+    return () => { removeEventListener("online", send); removeEventListener("offline", send); };
+  }, [status, code]);
 
   const broadcastStop = useCallback((n: number) => { void ch.current?.send({ type: "broadcast", event: "stop", payload: { cur: n } }); }, []);
   /** G-025: üye turdan bilerek ayrılınca diğerlerinin listesinden de çıkar */
