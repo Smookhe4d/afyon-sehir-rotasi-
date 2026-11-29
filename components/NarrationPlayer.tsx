@@ -70,7 +70,7 @@ export default function NarrationPlayer({ title, src, dur, lines, label }: Props
       if (d.action === "play") {
         if (d.t >= dur - 1) { setLeaderOn(null); return; }
         setLeaderOn({ t: d.t, at: Date.now() });
-        if (Math.abs(a.currentTime - d.t) > 3) a.currentTime = d.t;
+        if (Math.abs(a.currentTime - d.t) > 2) a.currentTime = d.t;
         if (a.paused) a.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
       } else {
         setLeaderOn(null);
@@ -114,7 +114,7 @@ export default function NarrationPlayer({ title, src, dur, lines, label }: Props
   // Üye: turist rehberi anlatımı sürdürürken kendi sesi durmuşsa kaldığı yerden yeniden katılır
   const rejoin = () => {
     const a = audio.current; if (!a) return;
-    if (leaderOn) { const est = leaderOn.t + (Date.now() - leaderOn.at) / 1000; if (est < dur && Math.abs(a.currentTime - est) > 3) a.currentTime = est; }
+    if (leaderOn) { const est = leaderOn.t + (Date.now() - leaderOn.at) / 1000; if (est < dur && Math.abs(a.currentTime - est) > 1) a.currentTime = est; }
     a.play().then(() => setBlocked(false)).catch(() => {});
   };
   const toggle = async () => {
