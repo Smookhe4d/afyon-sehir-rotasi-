@@ -498,4 +498,5 @@ Uygulayıcının kullanım limiti dolduğu için proje sahibi işin yönetici ta
 ## G-031: Üyeler turist rehberinin durağını her zaman izlesin
 - **Durum:** İncelemede.
 - **Neden:** Proje sahibinin denemesinde üye 4. durakta kaldı, turist rehberi 3. duraktaydı. Turist rehberi telefonunu kilitleyince üyede "bağlanılamıyor" uyarısı çıktı.
+- **Asıl neden:** Konum çok sık paylaşıldığı için Supabase kanalı "sınır aşıldı" diyerek kapatıyordu. Kanal kapanınca üye durak geçişlerini ve anlatım komutlarını alamıyordu, uyarı da bu yüzden çıkıyordu. Konum artık yalnızca yer değişince ve en fazla 12 saniyede bir paylaşılıyor, kanal kapanırsa 3 saniyede yeniden bağlanıyor, turist rehberinin durağı 5 saniyede bir yeniden gönderiliyor.
 - **Yapılanlar:** Turist rehberi ileri ya da geri hangi durağa geçerse üyeler de o durağa geçiyor. Üye kendi başına başka durağa baksa bile turist rehberinin bir sonraki geçişinde onunla aynı durağa dönüyor. Kırmızı uyarı yalnızca üyenin interneti yokken çıkıyor. Turist rehberinden bir dakika haber gelmezse sade bir not çıkıyor ve üye anlatımı kendisi oynatabiliyor.
