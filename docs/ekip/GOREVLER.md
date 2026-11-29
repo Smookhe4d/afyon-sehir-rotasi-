@@ -484,3 +484,8 @@ Uygulayıcının kullanım limiti dolduğu için proje sahibi işin yönetici ta
 - **Neden:** Tur öncesi son kontrolde, anlatım ilk kez açıldığında ileri sarılınca ya da grup üyesi turist rehberinin anlatımına ortasından katılınca sesin hata verip durduğu görüldü. Arka planda önbelleğe alınan dosya ile ağdan gelen parçalar karışıyordu.
 - **Yapılanlar:** İnternet varken ses hep ağdan çalınıyor, önbellekteki dosya yalnızca bağlantı yokken kullanılıyor. Bir okuma hatasında oynatıcı sesi kaldığı yerden bir kez yeniden yüklüyor.
 - **Grup turunda kesintiye karşı:** Gruba yalnızca turist rehberinin kendi dokunuşları iletiliyor. Turist rehberine arama gelmesi, ekranın kilitlenmesi ya da sayfadan çıkması öğrencilerdeki anlatımı durdurmuyor. Turist rehberi geri dönüp oynattığında grubun o anki saniyesinden devam ediyor. Bir öğrencinin sesi kendi telefonu yüzünden durursa "Dinlemek için dokunun" ile grubun kaldığı yerden yeniden katılıyor. Sonradan katılan öğrenci anlatıma o anki saniyeden giriyor.
+
+## G-029: Önemli duraklarda daha uzun sesli anlatım
+- **Durum:** İncelemede.
+- **Neden:** Proje sahibi önemli duraklarda uygulama içi anlatımın uzamasını, diğer duraklarda bilgilendirmeyi kendisinin yapmasını istedi.
+- **Yapılanlar:** Ulu Cami (yaklaşık 5 dk), Sultan Divani Mevlevihanesi (4,75 dk), Gedik Ahmet Paşa Camii (4,3 dk) ve Zafer Müzesi (3,5 dk) anlatımları uzatıldı. Yeni bilgiler UNESCO kaydı, TDV İslâm Ansiklopedisi, Küre Ansiklopedi ve Afyon Müze Müdürlüğü yayınından alındı, metinler proje sahibinin onayından sonra aynı seslerle seslendirildi. Müzelerle ilgili cümleler "müze açıksa" diye kuruldu. Yol tarifleri değişmedi.
