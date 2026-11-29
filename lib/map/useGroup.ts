@@ -20,15 +20,27 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
   const myId = useRef("");
   const latest = useRef({ pos, cur, name, leader });
   const onStopRef = useRef(onStop);
-  const synced = useRef(false);
+  // G-031: turist rehberinin bilinen son durağı. Değişince üye de o durağa geçer.
+  const leaderCur = useRef<number | null>(null);
+  const beatCur = useRef<number | null>(null);
   const known = useRef(new Map<string, Member>());
   latest.current = { pos, cur, name, leader }; onStopRef.current = onStop;
 
+  // G-031: Supabase sık konum paylaşımını sınırlıyor ve aşılınca kanalı kapatıyor.
+  // Konum yalnızca durak değişince ya da 15 metreden fazla yer değişince, en fazla 12 saniyede bir paylaşılır.
+  const sent = useRef<{ pos: LngLat | null; cur: number; at: number } | null>(null);
   const track = useCallback(() => {
     const c = ch.current; if (!c) return;
-    const l = latest.current;
+    const l = latest.current; const s = sent.current;
+    if (s && s.cur === l.cur && Date.now() - s.at < 60000) {
+      const moved = !s.pos || !l.pos ? s.pos !== l.pos : Math.hypot((l.pos[0] - s.pos[0]) * 87000, (l.pos[1] - s.pos[1]) * 111000) > 15;
+      if (!moved) return;
+    }
+    sent.current = { pos: l.pos, cur: l.cur, at: Date.now() };
     void c.track({ name: l.name, pos: l.pos, cur: l.cur, leader: l.leader }).catch(() => {});
   }, []);
+  // G-031: kanal kapanırsa ya da hata verirse birkaç saniye sonra yeniden bağlanılır
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     if (!code || !name) return;
@@ -37,6 +49,7 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
     try { id = localStorage.getItem("afyon-gid"); } catch { /* yok say */ }
     if (!id) { id = Math.random().toString(36).slice(2, 10); try { localStorage.setItem("afyon-gid", id); } catch { /* yok say */ } }
     myId.current = id;
+    let done = false; let again: ReturnType<typeof setTimeout> | null = null;
     const sb = createClient();
     const c = sb.channel(`grup:${code}`, { config: { presence: { key: id }, broadcast: { self: false } } });
     ch.current = c; setStatus("connecting");
@@ -62,7 +75,10 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
         if (la) void c.send({ type: "broadcast", event: "ses", payload: { src: la.src, action: la.action, t: grupSaniye(la) } });
       }
       // Sonradan katılan üye, rehberin bulunduğu durağa geçer
-      if (!latest.current.leader && !synced.current) { const l = list.find((m) => m.leader); if (l) { synced.current = true; onStopRef.current(l.cur); } }
+      if (!latest.current.leader) {
+        const l = list.find((m) => m.leader && m.online);
+        if (l && l.cur !== leaderCur.current) { leaderCur.current = l.cur; onStopRef.current(l.cur); }
+      }
     })
       .on("broadcast", { event: "leave" }, ({ payload }) => {
         known.current.delete(String(payload?.id)); setMembers([...known.current.values()]);
@@ -73,19 +89,29 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
         writeGrupSes({ src: String(payload.src), action: payload.action === "play" ? "play" : "pause", t: Number(payload.t) || 0, at: Date.now() }, code);
         dispatchEvent(new CustomEvent("grup-ses-al", { detail: payload }));
       })
-      .on("broadcast", { event: "stop" }, ({ payload }) => { if (!latest.current.leader) onStopRef.current(Number(payload?.cur) || 0); })
+      .on("broadcast", { event: "stop" }, ({ payload }) => {
+        if (latest.current.leader) return;
+        const n = Number(payload?.cur) || 0;
+        // Nabız yalnızca turist rehberinin durağı değiştiyse üyeyi taşır, üye arada başka durağa bakabilir
+        if (payload?.beat && n === beatCur.current) return;
+        beatCur.current = n; onStopRef.current(n);
+      })
       .subscribe((s) => {
-        if (s === "SUBSCRIBED") { setStatus("ok"); track(); }
-        else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") setStatus("error");
+        if (s === "SUBSCRIBED") { setStatus("ok"); sent.current = null; track(); }
+        else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") {
+          if (done) return;
+          setStatus("error");
+          if (!again) again = setTimeout(() => setRetry((n) => n + 1), 3000);
+        }
       });
-    return () => { ch.current = null; synced.current = false; void sb.removeChannel(c); setStatus("off"); };
-  }, [code, name, track, t]);
+    return () => { done = true; if (again) clearTimeout(again); ch.current = null; leaderCur.current = null; void sb.removeChannel(c); setStatus("off"); };
+  }, [code, name, track, t, retry]);
 
-  // Konum/durak değişince, en fazla 4 sn'de bir paylaş
+  // Konum/durak değişince, en fazla 12 sn'de bir paylaş (G-031)
   const last = useRef(0);
   useEffect(() => {
     if (status !== "ok") return;
-    const wait = Math.max(0, 4000 - (Date.now() - last.current));
+    const wait = Math.max(0, 12000 - (Date.now() - last.current));
     const t = setTimeout(() => { last.current = Date.now(); track(); }, wait);
     return () => clearTimeout(t);
   }, [pos, cur, status, track]);
@@ -100,7 +126,9 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
     addEventListener("grup-ses-gonder", on);
     // G-030: her 5 saniyede bir anlatımın grupta nerede olduğu yeniden gönderilir.
     // Bağlantısı kopup gelen, sayfayı yenileyen ya da sesi duran üye kendiliğinden yakalar.
+    // G-031: nabızda turist rehberinin durağı da gider, kaçırılan bir durak geçişi en geç 5 saniyede telafi edilir
     const beat = setInterval(() => {
+      void ch.current?.send({ type: "broadcast", event: "stop", payload: { cur: latest.current.cur, beat: true } });
       const la = readGrupSes(code);
       if (la) void ch.current?.send({ type: "broadcast", event: "ses", payload: { src: la.src, action: la.action, t: grupSaniye(la), beat: true } });
     }, 5000);
