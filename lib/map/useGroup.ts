@@ -33,7 +33,7 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
     const c = ch.current; if (!c) return;
     const l = latest.current; const s = sent.current;
     if (s && s.cur === l.cur && Date.now() - s.at < 60000) {
-      const moved = !s.pos || !l.pos ? s.pos !== l.pos : Math.hypot((l.pos[0] - s.pos[0]) * 87000, (l.pos[1] - s.pos[1]) * 111000) > 15;
+      const moved = !s.pos || !l.pos ? s.pos !== l.pos : Math.hypot((l.pos[0] - s.pos[0]) * 87000, (l.pos[1] - s.pos[1]) * 111000) > (l.leader ? 15 : 30);
       if (!moved) return;
     }
     sent.current = { pos: l.pos, cur: l.cur, at: Date.now() };
@@ -111,7 +111,8 @@ export function useGroup(opts: { code?: string; leader: boolean; name: string; p
   const last = useRef(0);
   useEffect(() => {
     if (status !== "ok") return;
-    const wait = Math.max(0, 12000 - (Date.now() - last.current));
+    // G-032: kalabalık grupta (40 kişi) Supabase mesaj sınırına takılmamak için üyeler konumunu en fazla 45 saniyede bir paylaşır
+    const wait = Math.max(0, (leader ? 12000 : 45000) - (Date.now() - last.current));
     const t = setTimeout(() => { last.current = Date.now(); track(); }, wait);
     return () => clearTimeout(t);
   }, [pos, cur, status, track]);
